@@ -6,16 +6,24 @@ mod probe;
 
 #[cfg(windows)]
 mod app;
+#[cfg(any(windows, test))]
+mod button_feedback;
+#[cfg(windows)]
+mod motion_button;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
 mod overlay;
+#[cfg(any(windows, test))]
+mod recording;
 #[cfg(windows)]
 mod settings;
 #[cfg(any(windows, test))]
 mod settings_choices;
 #[cfg(windows)]
 mod tool;
+#[cfg(any(windows, test))]
+mod tool_layout;
 #[cfg(windows)]
 mod ui;
 

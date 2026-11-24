@@ -2,6 +2,7 @@ use crate::{app::AppView, ui::*};
 use quickpick_core::{
     ai, i18n,
     session::{AiScope, Session},
+    translation::{LanguageDirection, TranslationKind},
 };
 use quickpick_platform::{security, system};
 use std::sync::Arc;
@@ -53,6 +54,15 @@ pub struct ToolView {
     _subscriptions: Vec<Subscription>,
     focus: FocusHandle,
 }
+impl Role {
+    fn translation_kind(self) -> TranslationKind {
+        if self == Self::Input {
+            TranslationKind::Input
+        } else {
+            TranslationKind::Result
+        }
+    }
+}
 impl ToolView {
     pub fn new(
         role: Role,
@@ -71,18 +81,11 @@ impl ToolView {
             state.set_readonly(true, cx);
             state
         });
-        let source_language = language_select(&settings.ui_language, "auto", true, window, cx);
-        let target_language = language_select(
-            &settings.ui_language,
-            if role == Role::Input {
-                &settings.input_translate_target_language
-            } else {
-                &settings.translation_target_language
-            },
-            false,
-            window,
-            cx,
-        );
+        let defaults = LanguageDirection::defaults(&settings, role.translation_kind());
+        let source_language =
+            language_select(&settings.ui_language, &defaults.source, true, window, cx);
+        let target_language =
+            language_select(&settings.ui_language, &defaults.target, false, window, cx);
         let mut subscriptions = vec![cx.observe_window_activation(window, |view, window, cx| {
             if view.visible && !view.pinned && !window.is_window_active() {
                 view.close(window, cx);
@@ -103,8 +106,12 @@ impl ToolView {
                 select,
                 window,
                 |view, _, event: &SelectEvent<Choices>, window, cx| {
-                    if matches!(event, SelectEvent::Confirm(_)) && view.source.is_some() {
-                        view.start(window, cx);
+                    if matches!(event, SelectEvent::Confirm(_)) {
+                        if view.source.is_some() {
+                            view.start(window, cx);
+                        } else {
+                            cx.notify();
+                        }
                     }
                 },
             ));
@@ -136,6 +143,32 @@ impl ToolView {
             _subscriptions: subscriptions,
             focus: cx.focus_handle(),
         }
+    }
+    fn direction(&self, cx: &App) -> LanguageDirection {
+        let defaults =
+            LanguageDirection::defaults(&self.services.settings, self.role.translation_kind());
+        LanguageDirection {
+            source: self
+                .source_language
+                .read(cx)
+                .selected_value()
+                .cloned()
+                .unwrap_or(defaults.source),
+            target: self
+                .target_language
+                .read(cx)
+                .selected_value()
+                .cloned()
+                .unwrap_or(defaults.target),
+        }
+    }
+    fn set_direction(&self, direction: &LanguageDirection, window: &mut Window, cx: &mut App) {
+        self.source_language.update(cx, |state, cx| {
+            state.set_selected_value(&direction.source, window, cx)
+        });
+        self.target_language.update(cx, |state, cx| {
+            state.set_selected_value(&direction.target, window, cx)
+        });
     }
     pub fn sync_labels(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let language = &self.services.settings.ui_language;
@@ -183,10 +216,13 @@ impl ToolView {
         // updating. Read the final backend bounds before the first layout.
         window.bounds_changed(cx);
         self.clear(window, cx);
-        self.source = source;
         self.visible = true;
         self.services = services;
         self.sync_labels(window, cx);
+        let defaults =
+            LanguageDirection::defaults(&self.services.settings, self.role.translation_kind());
+        self.set_direction(&defaults, window, cx);
+        self.source = source;
         window.set_window_title(&i18n::t(
             &self.services.settings.ui_language,
             match self.role {
@@ -250,18 +286,9 @@ impl ToolView {
         let settings = self.services.settings.clone();
         let paths = self.services.paths.clone();
         let runtime = self.services.runtime.clone();
-        let from = self
-            .source_language
-            .read(cx)
-            .selected_value()
-            .cloned()
-            .unwrap_or_else(|| "auto".into());
-        let to = self
-            .target_language
-            .read(cx)
-            .selected_value()
-            .cloned()
-            .unwrap_or_else(|| settings.translation_target_language.clone());
+        let direction = self.direction(cx);
+        let from = direction.source;
+        let to = direction.target;
         if let Some(task) = self.pending.take() {
             task.abort();
         }
@@ -403,17 +430,24 @@ impl Render for ToolView {
             .justify_between()
             .gap_2()
             .window_control_area(WindowControlArea::Drag);
-        if self.role == Role::Input || !translation {
-            header = header.child(div().flex_1().child(t(if self.role == Role::Input {
-                "input.title"
-            } else {
-                match &self.source {
-                    Some(Source::Image { .. }) => "screenshot.extract",
-                    Some(Source::Text { .. }) => "common.summarize",
-                    None => "result.error",
-                }
-            })));
-        }
+        header = header.child(
+            div()
+                .flex_1()
+                .min_w(px(0.))
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .child(t(if self.role == Role::Input {
+                    "input.title"
+                } else if translation {
+                    "common.translate"
+                } else {
+                    match &self.source {
+                        Some(Source::Image { .. }) => "screenshot.extract",
+                        Some(Source::Text { .. }) => "common.summarize",
+                        None => "result.error",
+                    }
+                })),
+        );
         let mut language_bar = div()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .flex()
@@ -429,92 +463,98 @@ impl Render for ToolView {
                     .flex_1()
                     .min_w(px(0.))
                     .gap_2()
-                    .child(Select::new(&self.source_language).w_full().min_w(px(0.)))
                     .child(
-                        icon_button("swap", AppIcon::ArrowLeftRight, t("result.switchDirection"))
-                            .flex_shrink_0()
-                            .on_click(cx.listener(|view, _, window, cx| {
-                                let from = view
-                                    .source_language
-                                    .read(cx)
-                                    .selected_value()
-                                    .cloned()
-                                    .unwrap_or_default();
-                                let to = view
-                                    .target_language
-                                    .read(cx)
-                                    .selected_value()
-                                    .cloned()
-                                    .unwrap_or_default();
-                                view.source_language.update(cx, |state, cx| {
-                                    state.set_selected_value(&to, window, cx)
-                                });
-                                if from != "auto" {
-                                    view.target_language.update(cx, |state, cx| {
-                                        state.set_selected_value(&from, window, cx)
-                                    });
-                                }
-                                if view.source.is_some() {
-                                    view.start(window, cx);
-                                }
-                            })),
+                        div().w(px(0.)).flex_1().min_w(px(0.)).h(px(32.)).child(
+                            Select::new(&self.source_language)
+                                .w_full()
+                                .min_w(px(0.))
+                                .h(px(32.)),
+                        ),
                     )
-                    .child(Select::new(&self.target_language).w_full().min_w(px(0.))),
+                    .child(
+                        icon_button(
+                            "swap",
+                            AppIcon::ArrowLeftRight,
+                            t(if self.direction(cx).swapped().is_none() {
+                                "result.switchRequiresSource"
+                            } else {
+                                "result.switchDirection"
+                            }),
+                        )
+                        .disabled(self.direction(cx).swapped().is_none())
+                        .flex_shrink_0()
+                        .on_click(cx.listener(|view, _, window, cx| {
+                            let Some(swapped) = view.direction(cx).swapped() else {
+                                return;
+                            };
+                            view.set_direction(&swapped, window, cx);
+                            if view.source.is_some() {
+                                view.start(window, cx);
+                            } else {
+                                cx.notify();
+                            }
+                        })),
+                    )
+                    .child(
+                        div().w(px(0.)).flex_1().min_w(px(0.)).h(px(32.)).child(
+                            Select::new(&self.target_language)
+                                .w_full()
+                                .min_w(px(0.))
+                                .h(px(32.)),
+                        ),
+                    ),
             );
         }
         if !selection {
-            if self.role == Role::Result && translation {
-                // Symmetric space keeps the language direction centered independently of controls.
-                header = header
-                    .child(div().w(px(60.)).flex_shrink_0())
-                    .child(language_bar.flex_1())
-                    .child(controls(cx));
-                root = root.child(header);
-            } else {
-                root = root.child(header.child(controls(cx)));
-                if translation {
-                    root = root.child(language_bar);
-                }
+            root = root.child(header.child(controls(cx)));
+            if translation {
+                root = root.child(language_bar.w_full().flex_shrink_0());
             }
         }
         if self.role == Role::Selection {
-            let required = [
+            let action_labels = [
                 "common.copy",
                 "common.translate",
                 "common.summarize",
                 "common.search",
-            ]
-            .iter()
-            .map(|key| label_width(&t(key), window, cx) + 48.)
-            .sum::<f32>()
-                + 12.;
-            let labels = required
-                <= f32::from(window.viewport_size().width)
-                    - 84.
-                    - if self.error.is_some() { 36. } else { 0. };
+            ];
+            let layout = crate::tool_layout::selection_layout(
+                f32::from(window.viewport_size().width),
+                action_labels.map(|key| label_width(&t(key), window, cx)),
+                self.error.is_some(),
+            );
             let mut actions = div()
                 .flex()
                 .flex_1()
+                .min_w(px(0.))
                 .items_center()
                 .gap_1()
                 .window_control_area(WindowControlArea::Drag);
-            for (action, label) in [
+            for (index, (action, label)) in [
                 ("copy", "common.copy"),
                 ("translate", "common.translate"),
                 ("summarize", "common.summarize"),
                 ("search", "common.search"),
-            ] {
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 actions = actions.child(
-                    action_button(action, if labels { t(label) } else { String::new() })
-                        .icon(match action {
-                            "copy" => AppIcon::Copy,
-                            "translate" => AppIcon::Languages,
-                            "summarize" => AppIcon::FileText,
-                            _ => AppIcon::Search,
+                    action_button(action, t(label))
+                        .px_1p5()
+                        .w(px(layout.widths[index]))
+                        .min_w(px(0.))
+                        .flex_shrink_1()
+                        .when(layout.icons, |button| {
+                            button.icon(match action {
+                                "copy" => AppIcon::Copy,
+                                "translate" => AppIcon::Languages,
+                                "summarize" => AppIcon::FileText,
+                                _ => AppIcon::Search,
+                            })
                         })
                         .tooltip(t(label))
                         .accessibility_label(t(label))
-                        .when(!labels, |button| button.w(px(32.)).px_0())
                         .disabled(self.content.is_empty())
                         .on_click(cx.listener(move |view, _, window, cx| {
                             let text = view.content.clone();

@@ -16,3 +16,5 @@ pub mod window_state;
 pub mod appearance;
 
 pub mod window_frame;
+
+pub mod translation;

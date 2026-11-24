@@ -5,7 +5,6 @@ pub use gpui_kit::{
         button::ButtonVariants,
         checkbox::Checkbox,
         input::{Input, InputEvent, InputState, Textarea, TextareaState},
-        scroll::ScrollableElement,
         select::{SearchableVec, Select, SelectEvent, SelectItem, SelectState},
         skeleton::Skeleton,
         slider::{Slider, SliderEvent, SliderState, SliderValue},
@@ -152,10 +151,10 @@ pub fn install_visual(draft: AppearanceDraft, window: &mut Window, cx: &mut App)
         c.button = rgb(if dark { 0x1e242d } else { 0xffffff }).into();
         c.button.a = 0.;
         c.button_foreground = c.foreground;
-        c.button_hover = rgb(if dark { 0x293442 } else { 0xe2eeff }).into();
-        c.button_active = rgb(if dark { 0x324254 } else { 0xcbdfff }).into();
-        c.button_hover.a = 0.16;
-        c.button_active.a = 0.24;
+        c.button_hover = rgb(if dark { 0x3a5278 } else { 0xd8e6ff }).into();
+        c.button_active = rgb(if dark { 0x2454a0 } else { 0xb5cffa }).into();
+        c.button_hover.a = 0.92;
+        c.button_active.a = 0.98;
         c.primary = rgb(0x2f6fec).into();
         c.primary_hover = rgb(0x3e7cf4).into();
         c.primary_active = rgb(0x255acb).into();
@@ -227,38 +226,49 @@ pub fn overlay_panel(cx: &App) -> Div {
     // Capture controls remain readable; ordinary opacity never fills the overlay root.
     panel_with_alpha(cx, 0.94)
 }
-pub fn action_button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
+pub fn action_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+) -> crate::motion_button::MotionButton {
+    let id = id.into();
     let label = label.into();
-    Button::new(id)
-        .accessibility_label(label.clone())
-        .child(
-            div()
-                .text_size(px(13.))
-                .min_w(px(0.))
-                .whitespace_nowrap()
-                .text_ellipsis()
-                .child(label),
-        )
-        .h(px(32.))
-        .px_3()
-        .rounded(px(7.))
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+    crate::motion_button::MotionButton::new(
+        id.clone(),
+        Button::new(id)
+            .accessibility_label(label.clone())
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .min_w(px(0.))
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(label),
+            )
+            .h(px(32.))
+            .px_3()
+            .rounded(px(7.))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
+    )
 }
 pub fn icon_button(
     id: impl Into<ElementId>,
     icon: AppIcon,
     tooltip: impl Into<SharedString>,
-) -> Button {
+) -> crate::motion_button::MotionButton {
+    let id = id.into();
     let tooltip = tooltip.into();
-    Button::new(id)
-        .icon(icon)
-        .accessibility_label(tooltip.clone())
-        .tooltip(tooltip)
-        .w(px(28.))
-        .h(px(28.))
-        .compact()
-        .rounded(px(7.))
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+    crate::motion_button::MotionButton::new(
+        id.clone(),
+        Button::new(id)
+            .icon(icon)
+            .accessibility_label(tooltip.clone())
+            .tooltip(tooltip)
+            .w(px(28.))
+            .h(px(28.))
+            .compact()
+            .rounded(px(7.))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
+    )
 }
 
 pub fn label_width(label: &str, window: &Window, cx: &App) -> f32 {

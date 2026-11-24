@@ -553,7 +553,8 @@
     "hotkey.restoreFailed": "快捷键恢复失败，请重新保存设置或重启。",
     "startup.running": "请先正常退出已有 QuickPick 实例。",
     "startup.path": "无法定位 QuickPick 配置目录。",
-    "capture.busy": "捕获正在进行，请稍后重试。"
+    "capture.busy": "捕获正在进行，请稍后重试。",
+    "result.switchRequiresSource": "请先选择具体源语言，再交换方向"
   },
   "zh-Hant": {
     "app.checkingCore": "正在檢查核心連線",
@@ -1109,7 +1110,8 @@
     "hotkey.restoreFailed": "快捷鍵還原失敗，請重新儲存設定或重新啟動。",
     "startup.running": "請先正常結束已有 QuickPick 執行個體。",
     "startup.path": "無法定位 QuickPick 設定目錄。",
-    "capture.busy": "擷取正在進行，請稍後再試。"
+    "capture.busy": "擷取正在進行，請稍後再試。",
+    "result.switchRequiresSource": "請先選擇具體來源語言，再交換方向"
   },
   "en": {
     "app.checkingCore": "Checking Core Connection",
@@ -1665,7 +1667,8 @@
     "hotkey.restoreFailed": "Shortcut restore failed. Save settings again or restart.",
     "startup.running": "Exit the running QuickPick instance first.",
     "startup.path": "Cannot locate the QuickPick configuration folder.",
-    "capture.busy": "Capture is in progress. Try again shortly."
+    "capture.busy": "Capture is in progress. Try again shortly.",
+    "result.switchRequiresSource": "Choose a specific source language before swapping"
   },
   "ko": {
     "app.checkingCore": "코어 연결 확인 중",
@@ -2221,7 +2224,8 @@
     "hotkey.restoreFailed": "단축키 복원에 실패했습니다. 설정을 다시 저장하거나 재시작하세요.",
     "startup.running": "실행 중인 QuickPick을 먼저 종료하세요.",
     "startup.path": "QuickPick 설정 폴더를 찾을 수 없습니다.",
-    "capture.busy": "캡처 중입니다. 잠시 후 다시 시도하세요."
+    "capture.busy": "캡처 중입니다. 잠시 후 다시 시도하세요.",
+    "result.switchRequiresSource": "방향을 바꾸려면 먼저 원본 언어를 선택하세요"
   },
   "ja": {
     "app.checkingCore": "コア接続を確認中",
@@ -2777,7 +2781,8 @@
     "hotkey.restoreFailed": "ショートカットを復元できません。設定を保存し直すか再起動してください。",
     "startup.running": "実行中のQuickPickを先に終了してください。",
     "startup.path": "QuickPickの設定フォルダーが見つかりません。",
-    "capture.busy": "キャプチャ中です。しばらくして再試行してください。"
+    "capture.busy": "キャプチャ中です。しばらくして再試行してください。",
+    "result.switchRequiresSource": "方向を入れ替えるには元の言語を選択してください"
   },
   "fr": {
     "app.checkingCore": "Vérification de la connexion",
@@ -3333,7 +3338,8 @@
     "hotkey.restoreFailed": "Restauration des raccourcis impossible. Enregistrez ou redémarrez.",
     "startup.running": "Quittez d’abord QuickPick.",
     "startup.path": "Dossier de configuration QuickPick introuvable.",
-    "capture.busy": "Capture en cours. Réessayez dans un instant."
+    "capture.busy": "Capture en cours. Réessayez dans un instant.",
+    "result.switchRequiresSource": "Choisissez une langue source avant d’inverser le sens"
   },
   "de": {
     "app.checkingCore": "Prüfe Kernverbindung",
@@ -3889,7 +3895,8 @@
     "hotkey.restoreFailed": "Tastenkürzel konnten nicht wiederhergestellt werden. Speichern oder neu starten.",
     "startup.running": "Beenden Sie zuerst die laufende QuickPick-Instanz.",
     "startup.path": "QuickPick-Konfigurationsordner nicht gefunden.",
-    "capture.busy": "Aufnahme läuft. Versuchen Sie es gleich erneut."
+    "capture.busy": "Aufnahme läuft. Versuchen Sie es gleich erneut.",
+    "result.switchRequiresSource": "Wählen Sie vor dem Tauschen eine konkrete Ausgangssprache"
   },
   "es": {
     "app.checkingCore": "Comprobando conexión",
@@ -4445,6 +4452,7 @@
     "hotkey.restoreFailed": "No se restauraron los atajos. Guarda los ajustes o reinicia.",
     "startup.running": "Cierra primero la instancia de QuickPick abierta.",
     "startup.path": "No se encuentra la carpeta de configuración de QuickPick.",
-    "capture.busy": "Captura en curso. Inténtalo de nuevo en un momento."
+    "capture.busy": "Captura en curso. Inténtalo de nuevo en un momento.",
+    "result.switchRequiresSource": "Selecciona un idioma de origen antes de invertir la dirección"
   }
 }

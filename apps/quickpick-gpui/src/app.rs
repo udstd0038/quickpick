@@ -361,6 +361,15 @@ impl AppView {
         self.form.restore_appearance(&self.settings, window, cx);
         self.refresh_visual_in(window, cx);
     }
+    fn finish_hotkey_recording(&mut self) -> Result<(), String> {
+        crate::recording::finish(&mut self.form.recording, &mut self.recording_epoch, || {
+            if let Some(native) = &mut self.native {
+                native.replace(&self.settings)
+            } else {
+                Ok(())
+            }
+        })
+    }
     fn close_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.rollback_visual_in(window, cx);
         self.form.clear_secrets(window, cx);
@@ -1036,11 +1045,12 @@ impl Render for AppView {
                     .on_click(cx.listener(|view, _, window, cx| view.close_settings(window, cx))),
             );
         root = root.child(titlebar);
-        let mut tabs = panel(cx)
+        let mut tabs = div()
             .id("settings-navigation")
-            .m_2()
+            .absolute()
+            .inset_0()
             .p_1()
-            .flex_shrink_0()
+            .pb(px(12.))
             .flex()
             .flex_nowrap()
             .gap_1()
@@ -1060,16 +1070,29 @@ impl Render for AppView {
                     })),
             );
         }
-        root = root.child(tabs.horizontal_scrollbar(&self.nav_scroll));
-        let mut body = panel(cx)
+        root = root.child(
+            panel(cx)
+                .relative()
+                .mx_2()
+                .my_2()
+                .h(px(48.))
+                .flex_shrink_0()
+                .overflow_hidden()
+                .child(tabs)
+                .child(
+                    gpui_kit::component::scroll::Scrollbar::horizontal(&self.nav_scroll)
+                        .id("settings-nav-scrollbar"),
+                ),
+        );
+
+        let mut body = div()
             .id("settings-scroll")
+            .absolute()
+            .inset_0()
             .track_scroll(&self.body_scroll)
-            .mx_2()
-            .mb_2()
             .p_3()
-            .min_h(px(0.))
+            .pr(px(24.))
             .overflow_y_scroll()
-            .flex_1()
             .flex()
             .flex_col()
             .gap_3()
@@ -1226,121 +1249,140 @@ impl Render for AppView {
                 body = body.child(t(key));
             }
         }
-        root.child(body.vertical_scrollbar(&self.body_scroll))
-            .child(
-                panel(cx)
-                    .mx_2()
-                    .mb_2()
-                    .p_3()
-                    .flex_shrink_0()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(
-                        div()
-                            .id("settings-status")
-                            .max_h(px(48.))
-                            .overflow_y_scroll()
-                            .text_size(px(12.))
-                            .text_color(cx.theme().muted_foreground)
-                            .child(i18n::error(&language, &self.form.status)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .gap_2()
-                            .child(
-                                action_button("save", t("settings.save"))
-                                    .primary()
-                                    .flex_1()
-                                    .disabled(self.saving || self.form.recording.is_some())
-                                    .on_click(cx.listener(|view, _, _, cx| {
-                                        match view.form.collect(cx) {
-                                            Ok(settings) => view.save(settings, cx),
-                                            Err(error) => {
-                                                view.form.status = error;
-                                                cx.notify();
-                                            }
+        root.child(
+            panel(cx)
+                .relative()
+                .mx_2()
+                .mb_2()
+                .min_h(px(0.))
+                .flex_1()
+                .overflow_hidden()
+                .child(body)
+                .child(
+                    gpui_kit::component::scroll::Scrollbar::vertical(&self.body_scroll)
+                        .id("settings-body-scrollbar"),
+                ),
+        )
+        .child(
+            panel(cx)
+                .mx_2()
+                .mb_2()
+                .p_3()
+                .flex_shrink_0()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(
+                    div()
+                        .id("settings-status")
+                        .max_h(px(48.))
+                        .overflow_y_scroll()
+                        .text_size(px(12.))
+                        .text_color(cx.theme().muted_foreground)
+                        .child(i18n::error(&language, &self.form.status)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .child(
+                            action_button("save", t("settings.save"))
+                                .primary()
+                                .loading(self.saving)
+                                .flex_1()
+                                .disabled(self.saving || self.form.recording.is_some())
+                                .on_click(cx.listener(
+                                    |view, _, _, cx| match view.form.collect(cx) {
+                                        Ok(settings) => view.save(settings, cx),
+                                        Err(error) => {
+                                            view.form.status = error;
+                                            cx.notify();
                                         }
-                                    })),
-                            )
-                            .child(
-                                icon_button("reset", AppIcon::RotateCcw, t("settings.reset"))
-                                    .h(px(32.))
-                                    .disabled(self.saving)
-                                    .on_click(cx.listener(|view, _, window, cx| {
-                                        view.form.clear_secrets(window, cx);
-                                        view.form = SettingsForm::new(
-                                            &AppSettings::default(),
-                                            &view.settings.ui_language,
-                                            window,
-                                            cx,
-                                        );
-                                        Self::observe_form(&mut view.form, cx);
-                                        view.preview_appearance(cx);
+                                    },
+                                )),
+                        )
+                        .child(
+                            icon_button("reset", AppIcon::RotateCcw, t("settings.reset"))
+                                .h(px(32.))
+                                .disabled(self.saving)
+                                .on_click(cx.listener(|view, _, window, cx| {
+                                    if let Err(error) = view.finish_hotkey_recording() {
+                                        view.form.status = error;
                                         cx.notify();
-                                    })),
-                            ),
-                    ),
-            )
-            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
-                let Some(key) = view.form.recording.clone() else {
-                    return;
-                };
-                if event.keystroke.key == "escape" {
-                    view.recording_epoch = view.recording_epoch.wrapping_add(1);
-                    view.form.recording = None;
-                    if let Some(native) = &mut view.native {
-                        let _ = native.replace(&view.settings);
-                    }
-                    cx.notify();
-                    return;
+                                        return;
+                                    }
+                                    view.form.clear_secrets(window, cx);
+                                    view.form = SettingsForm::new(
+                                        &AppSettings::default(),
+                                        &view.settings.ui_language,
+                                        window,
+                                        cx,
+                                    );
+                                    Self::observe_form(&mut view.form, cx);
+                                    view.nav_scroll.set_offset(point(px(0.), px(0.)));
+                                    view.nav_scroll.scroll_to_item(view.form.category);
+                                    view.body_scroll.set_offset(point(px(0.), px(0.)));
+                                    view.preview_appearance(cx);
+                                    cx.notify();
+                                })),
+                        ),
+                ),
+        )
+        .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+            let Some(key) = view.form.recording.clone() else {
+                return;
+            };
+            if event.keystroke.key == "escape" {
+                if let Err(error) = view.finish_hotkey_recording() {
+                    view.form.status = error;
                 }
-                let mods = &event.keystroke.modifiers;
-                if !mods.alt {
-                    return;
+                cx.notify();
+                return;
+            }
+            let mods = &event.keystroke.modifiers;
+            if !mods.alt {
+                return;
+            }
+            let mut parts = vec![];
+            if mods.control {
+                parts.push("Ctrl".to_string());
+            }
+            if mods.shift {
+                parts.push("Shift".to_string());
+            }
+            parts.push("Alt".into());
+            if mods.platform {
+                parts.push("Win".into());
+            }
+            parts.push(event.keystroke.key.to_ascii_uppercase());
+            let text = parts.join("+");
+            if quickpick_core::app_settings::parse_hotkey(&text, "").is_ok() {
+                let release_keys = text
+                    .parse::<global_hotkey::hotkey::HotKey>()
+                    .map(|key| crate::native::release_keys(&key))
+                    .unwrap_or_default();
+                if let Some(Control::Text(input)) = view.form.controls.get(&key) {
+                    input.update(cx, |input, cx| input.set_value(text, window, cx));
                 }
-                let mut parts = vec![];
-                if mods.control {
-                    parts.push("Ctrl".to_string());
-                }
-                if mods.shift {
-                    parts.push("Shift".to_string());
-                }
-                parts.push("Alt".into());
-                if mods.platform {
-                    parts.push("Win".into());
-                }
-                parts.push(event.keystroke.key.to_ascii_uppercase());
-                let text = parts.join("+");
-                if quickpick_core::app_settings::parse_hotkey(&text, "").is_ok() {
-                    let release_keys = text
-                        .parse::<global_hotkey::hotkey::HotKey>()
-                        .map(|key| crate::native::release_keys(&key))
-                        .unwrap_or_default();
-                    if let Some(Control::Text(input)) = view.form.controls.get(&key) {
-                        input.update(cx, |input, cx| input.set_value(text, window, cx));
-                    }
-                    let epoch = view.recording_epoch;
-                    let task = view.runtime.spawn_blocking(move || {
-                        selection::wait_for_capture_hotkey_release(&release_keys)
+                let epoch = view.recording_epoch;
+                let task = view.runtime.spawn_blocking(move || {
+                    selection::wait_for_capture_hotkey_release(&release_keys)
+                });
+                cx.spawn(async move |view, cx| {
+                    let _ = task.await;
+                    let _ = view.update(cx, |view, cx| {
+                        if epoch != view.recording_epoch {
+                            return;
+                        }
+                        if let Err(error) = view.finish_hotkey_recording() {
+                            view.form.status = error;
+                        }
+                        cx.notify();
                     });
-                    cx.spawn(async move |view, cx| {
-                        let _ = task.await;
-                        let _ = view.update(cx, |view, cx| {
-                            if epoch != view.recording_epoch {
-                                return;
-                            }
-                            view.form.recording = None;
-                            if let Some(native) = &mut view.native {
-                                let _ = native.replace(&view.settings);
-                            }
-                            cx.notify();
-                        });
-                    })
-                    .detach();
-                }
-            }))
+                })
+                .detach();
+            }
+        }))
     }
 }
 
