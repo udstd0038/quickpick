@@ -27,6 +27,7 @@ QuickPick keeps content local by default:
 Current releases:
 
 - Windows 11 v0.1.4 is the stable release.
+- Windows 11 v0.1.4-gpui.2 is a GPUI native-interface preview pre-release; the internal application version remains 0.1.4 and full acceptance is still pending.
 - macOS v0.1.3-macos is a universal pre-release built from `feature/macos-port`.
 - The macOS package is CI-verified but is not signed, not notarized, and has not completed manual acceptance on physical Mac hardware yet.
 

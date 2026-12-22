@@ -27,6 +27,7 @@ QuickPick 默认坚持本地优先：
 当前发布状态：
 
 - Windows 11 v0.1.4 为正式版本。
+- Windows 11 v0.1.4-gpui.2 是 GPUI 原生界面预览预发布版；应用内部版本仍为 0.1.4，完整验收尚未完成。
 - macOS v0.1.3-macos 是基于 `feature/macos-port` 的 universal 预发布版本。
 - macOS 包已通过 CI universal 构建，但尚未签名、未公证，也尚未在实体 Mac 上完成人工验收。
 

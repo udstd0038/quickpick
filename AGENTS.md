@@ -133,12 +133,12 @@ QuickPick 是轻量划词、区域截图和输入翻译 AI 工具。GPUI/Rust �
 
 ## GPUI 预发布
 
-用户已明确授权发布当前版本。`v0.1.4-gpui.1` 已在 GitHub 以预发布形式发布，应用基线为 visual-fix4，提交 `46e56bbdefb90cb5f6ebbf44eaba62ae047ed6ac`；Actions `43387644840` 的 Windows 64 项仓库测试、构建/包检查和 GPUI 独立依赖审计通过。原 Tauri 独立审计仍有失败，不等于全仓库无漏洞。性能/体积证据与边界见 `docs/releases/v0.1.4-gpui.1.md`；完整验收仍未通过，现有稳定版和旧 GUI 保留。
+用户已明确授权发布当前版本。`v0.1.4-gpui.2` 已在 GitHub 以预发布形式发布，应用内部版本保持 0.1.4，代码提交 `5592885a7e40d3dd3ff226ad2087169f42f8c91a`。Windows 11 x64 本机验证的 fmt、全目标 Clippy、79 项仓库测试、MSVC release、ZIP/NSIS、静态包校验和 GPUI 独立锁文件审计均通过；GitHub Actions `gpui-candidate` 运行 `50999258380` 的 `windows-candidate` 与 `dependency-audit` 均通过。旧 Tauri 独立依赖审计仍有 16 项失败，不等于全仓库无漏洞。变更、附件哈希与验证边界见 `docs/releases/v0.1.4-gpui.2.md`；完整验收仍未通过，现有稳定版 v0.1.4 和旧 GUI 保留。
 
-## 最新界面修复候选
+## 最近界面修复与剩余验收
 
-第 35 号报告确认 fix7 已测连续动效/表面缩放、重置与限定工具/截图回归通过；新增最小宽度结果控件重叠及划词文字期望。当前 visual-fix8 分离结果控制行与语言行、划词优先保留文字，待 Windows 实屏，见 `docs/36-gpui-tool-window-layout-fix-2026-11-13.md`。独立恢复/精确清理/重打包已由第 35 号报告确认；完整矩阵与精确取消隐私仍待验，不覆盖 v0.1.4-gpui.1 附件。
+第 35 号报告确认 fix7 已测连续动效/表面缩放、重置与限定工具/截图回归通过；visual-fix8 的结果控制行/语言行分离和划词文字优先，以及后续窗口尺寸（设置 420×600、结果/输入 420×400、划词自适应宽最小 200×48）、鼠标下方定位与拖动修复已包含在 `v0.1.4-gpui.2`，见 `docs/36-gpui-tool-window-layout-fix-2026-11-13.md` 和后续开发日志。fix8 及后续窗口呈现仍待 Windows 实屏确认；完整矩阵与精确取消隐私仍待验，既有 v0.1.4-gpui.1 附件保留。
 
-## 最新功能修复候选
+## 最近功能修复与剩余验收
 
-2026-11-20 用户报告输入源语言默认、复用窗口默认值、auto 方向交换及录制重置热键四项 P2。当前 fix9 源码候选按新会话读取已保存语言、保留会话选择、auto 禁用交换，并在重置前恢复已保存热键；Linux 79 项和 Windows 交叉 Clippy 通过，实屏/真实注册待验，见 `docs/37-gpui-session-and-hotkey-fixes-2026-11-20.md`。保留 fix8 布局和既有 Release 附件。
+2026-11-20 用户报告输入源语言默认、复用窗口默认值、auto 方向交换及录制重置热键四项 P2，fix9 已包含在 `v0.1.4-gpui.2`：按新会话读取已保存语言、保留会话选择、auto 禁用交换，并在重置前恢复已保存热键。Linux 79 项与 Windows 交叉 Clippy 记录见 `docs/37-gpui-session-and-hotkey-fixes-2026-11-20.md`；后续 Windows 本机 79 项测试、Release、热键路由和自动验证记录见开发日志。四项交互的真实实屏/注册仍待人工验收，保留 fix8 布局与既有 Release 附件。
